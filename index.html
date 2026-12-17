@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123b2a">
+  <title>Happy Cashpoint | Transaction Tracker</title>
+  <style>
+    :root { --green:#123b2a; --green2:#1d6b49; --gold:#f2bd45; --ink:#17231d; --muted:#68756d; --line:#e1e9e3; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; padding:24px 14px; font-family:Arial,Helvetica,sans-serif; color:var(--ink); background:linear-gradient(145deg,#eef5ef,#f8faf8 55%,#f6f1e5); }
+    .wrap { max-width:520px; margin:0 auto; }
+    .brand { text-align:center; margin:10px 0 20px; }
+    .logo { display:inline-flex; align-items:center; justify-content:center; width:54px; height:54px; border-radius:17px; background:var(--green); color:white; font-size:25px; font-weight:800; box-shadow:0 8px 20px #123b2a2b; }
+    h1 { margin:12px 0 5px; font-size:25px; color:var(--green); }
+    .sub { margin:0; color:var(--muted); font-size:14px; }
+    .card { background:#fff; border:1px solid #e6ece7; border-radius:20px; padding:24px; box-shadow:0 14px 38px #173d2812; }
+    .field { margin-bottom:18px; }
+    label { display:block; font-weight:700; font-size:14px; margin-bottom:8px; }
+    select,input { width:100%; border:1px solid #d5dfd8; border-radius:11px; padding:14px 13px; font-size:16px; color:var(--ink); background:#fff; outline:none; }
+    select:focus,input:focus { border-color:var(--green2); box-shadow:0 0 0 3px #1d6b4917; }
+    .amount { position:relative; }
+    .amount span { position:absolute; left:14px; top:15px; color:#66746b; font-size:14px; font-weight:700; }
+    .amount input { padding-left:58px; }
+    .hint { color:var(--muted); font-size:12px; margin-top:6px; }
+    .hidden { display:none; }
+    button { width:100%; border:0; border-radius:12px; padding:15px; background:var(--green); color:white; font-weight:700; font-size:16px; cursor:pointer; margin-top:4px; }
+    button:hover { background:var(--green2); }
+    button:disabled { opacity:.65; cursor:wait; }
+    .status { display:none; margin-top:16px; padding:13px; border-radius:11px; font-size:14px; line-height:1.45; }
+    .status.ok { display:block; background:#eaf7ef; color:#17633b; }
+    .status.err { display:block; background:#fff0ed; color:#a12d1d; }
+    .footer { text-align:center; color:#87928a; font-size:11px; margin:16px 0; }
+    @media(max-width:420px){ .card{padding:19px;} h1{font-size:23px;} }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="brand">
+      <div class="logo">H</div>
+      <h1>Happy Cashpoint</h1>
+      <p class="sub">Transaction entry form</p>
+    </header>
+
+    <section class="card">
+      <form id="transactionForm" method="POST" target="submitFrame">
+        <div class="field">
+          <label for="category">Transaction Category</label>
+          <select id="category" name="category" required>
+            <option value="">Select transaction category</option>
+            <option value="Lipa">Lipa</option>
+            <option value="Wakala">Wakala</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="provider">Service Provider</label>
+          <select id="provider" name="provider" required disabled>
+            <option value="">Select category first</option>
+          </select>
+        </div>
+
+        <div class="field hidden" id="wakalaTypeField">
+          <label for="wakalaType">Wakala Transaction Type</label>
+          <select id="wakalaType" name="wakalaType">
+            <option value="">Select transaction type</option>
+            <option value="Cash In">Cash In</option>
+            <option value="Cash Out">Cash Out</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="amount">Amount Transacted</label>
+          <div class="amount">
+            <span>TZS</span>
+            <input id="amount" name="amount" type="number" inputmode="decimal" min="1" step="1" placeholder="Enter amount" required>
+          </div>
+          <div class="hint">Enter the transaction amount in Tanzanian Shillings.</div>
+        </div>
+
+        <button id="submitButton" type="submit">Submit Transaction</button>
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+      </form>
+      <iframe name="submitFrame" id="submitFrame" class="hidden" title="Submission frame"></iframe>
+    </section>
+    <p class="footer">Happy Cashpoint • Transaction Records</p>
+  </main>
+
+  <script>
+    // Replace this with your deployed Google Apps Script Web App URL.
+    const SCRIPT_URL = https://script.google.com/macros/s/AKfycbzzsmqv7WwSWrDLHzr-menYDm9jV7rOByZSDIEC_5YQdTwlfe6SQ32IYMQ9qf139TVLQg/exec";
+
+    const form = document.getElementById("transactionForm");
+    const category = document.getElementById("category");
+    const provider = document.getElementById("provider");
+    const wakalaTypeField = document.getElementById("wakalaTypeField");
+    const wakalaType = document.getElementById("wakalaType");
+    const submitButton = document.getElementById("submitButton");
+    const statusBox = document.getElementById("status");
+    const submitFrame = document.getElementById("submitFrame");
+    let waitingForResponse = false;
+
+    function setProviders(items) {
+      provider.innerHTML = '<option value="">Select service provider</option>';
+      items.forEach(item => {
+        const option = document.createElement("option");
+        option.value = item;
+        option.textContent = item;
+        provider.appendChild(option);
+      });
+      provider.disabled = false;
+    }
+
+    category.addEventListener("change", () => {
+      statusBox.className = "status";
+      statusBox.textContent = "";
+      if (category.value === "Lipa") {
+        setProviders(["Voda", "Yas", "Airtel", "Halotel"]);
+        wakalaTypeField.classList.add("hidden");
+        wakalaType.required = false;
+        wakalaType.value = "";
+      } else if (category.value === "Wakala") {
+        setProviders(["Voda", "Yas", "Airtel", "Halotel", "Azampesa"]);
+        wakalaTypeField.classList.remove("hidden");
+        wakalaType.required = true;
+      } else {
+        provider.innerHTML = '<option value="">Select category first</option>';
+        provider.disabled = true;
+        wakalaTypeField.classList.add("hidden");
+        wakalaType.required = false;
+      }
+    });
+
+    form.addEventListener("submit", (event) => {
+      if (SCRIPT_URL.includes("PASTE_YOUR_")) {
+        event.preventDefault();
+        showStatus("Please add your Google Apps Script Web App URL in index.html before publishing.", false);
+        return;
+      }
+      if (waitingForResponse) {
+        event.preventDefault();
+        return;
+      }
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+
+      waitingForResponse = true;
+      submitButton.disabled = true;
+      submitButton.textContent = "Submitting...";
+      statusBox.className = "status";
+      statusBox.textContent = "";
+
+      // A hidden iframe allows the form to POST to Apps Script without a browser CORS block.
+      form.action = SCRIPT_URL;
+      const payload = new FormData(form);
+      const postForm = document.createElement("form");
+      postForm.method = "POST";
+      postForm.action = SCRIPT_URL;
+      postForm.target = "submitFrame";
+      postForm.style.display = "none";
+      for (const [key, value] of payload.entries()) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = key;
+        input.value = value;
+        postForm.appendChild(input);
+      }
+      document.body.appendChild(postForm);
+      submitFrame.onload = () => {
+        if (!waitingForResponse) return;
+        waitingForResponse = false;
+        submitButton.disabled = false;
+        submitButton.textContent = "Submit Transaction";
+        form.reset();
+        provider.innerHTML = '<option value="">Select category first</option>';
+        provider.disabled = true;
+        wakalaTypeField.classList.add("hidden");
+        wakalaType.required = false;
+        showStatus("Your transaction has been sent. Please check the Google Sheet to confirm that it has been recorded.", true);
+        postForm.remove();
+      };
+      postForm.submit();
+    });
+
+    function showStatus(message, success) {
+      statusBox.textContent = message;
+      statusBox.className = "status " + (success ? "ok" : "err");
+    }
+  </script>
+</body>
+</html>
