@@ -88,7 +88,7 @@
 
   <script>
     // Replace this with your deployed Google Apps Script Web App URL.
-    const SCRIPT_URL = https://script.google.com/macros/s/AKfycbzzsmqv7WwSWrDLHzr-menYDm9jV7rOByZSDIEC_5YQdTwlfe6SQ32IYMQ9qf139TVLQg/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzzsmqv7WwSWrDLHzr-menYDm9jV7rOByZSDIEC_5YQdTwlfe6SQ32IYMQ9qf139TVLQg/exec";
 
     const form = document.getElementById("transactionForm");
     const category = document.getElementById("category");
@@ -111,7 +111,7 @@
       provider.disabled = false;
     }
 
-    category.addEventListener("change", () => {
+    function updateCategoryFields() {
       statusBox.className = "status";
       statusBox.textContent = "";
       if (category.value === "Lipa") {
@@ -128,8 +128,13 @@
         provider.disabled = true;
         wakalaTypeField.classList.add("hidden");
         wakalaType.required = false;
+        wakalaType.value = "";
       }
-    });
+    }
+
+    // Run once when the page opens, as well as whenever the category changes.
+    category.addEventListener("change", updateCategoryFields);
+    updateCategoryFields();
 
     form.addEventListener("submit", (event) => {
       if (SCRIPT_URL.includes("PASTE_YOUR_")) {
@@ -151,7 +156,6 @@
       statusBox.textContent = "";
 
       // A hidden iframe allows the form to POST to Apps Script without a browser CORS block.
-      form.action = SCRIPT_URL;
       const payload = new FormData(form);
       const postForm = document.createElement("form");
       postForm.method = "POST";
@@ -172,11 +176,8 @@
         submitButton.disabled = false;
         submitButton.textContent = "Submit Transaction";
         form.reset();
-        provider.innerHTML = '<option value="">Select category first</option>';
-        provider.disabled = true;
-        wakalaTypeField.classList.add("hidden");
-        wakalaType.required = false;
-        showStatus("Your transaction has been sent. Please check the Google Sheet to confirm that it has been recorded.", true);
+        updateCategoryFields();
+        showStatus("Submission sent to Google Sheets. Please check the sheet to confirm that the transaction was recorded.", true);
         postForm.remove();
       };
       postForm.submit();
