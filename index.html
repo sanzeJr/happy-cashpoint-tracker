@@ -111,27 +111,35 @@
       provider.disabled = false;
     }
 
-    function updateCategoryFields() {
-      statusBox.className = "status";
-      statusBox.textContent = "";
-      if (category.value === "Lipa") {
-        setProviders(["Voda", "Yas", "Airtel", "Halotel"]);
-        <option value="Azampesa">Azampesa</option>
-        wakalaTypeField.classList.add("hidden");
-        wakalaType.required = false;
-        wakalaType.value = "";
-      } else if (category.value === "Wakala") {
-        setProviders(["Voda", "Yas", "Airtel", "Halotel", "Azampesa"]);
-        wakalaTypeField.classList.remove("hidden");
-        wakalaType.required = true;
-      } else {
-        provider.innerHTML = '<option value="">Select category first</option>';
-        provider.disabled = true;
-        wakalaTypeField.classList.add("hidden");
-        wakalaType.required = false;
-        wakalaType.value = "";
-      }
-    }
+    
+function updateCategoryFields() {
+  statusBox.className = "status";
+  statusBox.textContent = "";
+
+  if (category.value === "Lipa") {
+    setProviders(["Voda", "Yas", "Airtel", "Halotel", "Azampesa"]);
+
+    wakalaTypeField.classList.add("hidden");
+    wakalaType.required = false;
+    wakalaType.value = "";
+
+  } else if (category.value === "Wakala") {
+    setProviders(["Voda", "Yas", "Airtel", "Halotel", "Azampesa"]);
+
+    wakalaTypeField.classList.remove("hidden");
+    wakalaType.required = true;
+
+  } else {
+    provider.innerHTML =
+      '<option value="">Select category first</option>';
+
+    provider.disabled = true;
+
+    wakalaTypeField.classList.add("hidden");
+    wakalaType.required = false;
+    wakalaType.value = "";
+  }
+}
 
     // Run once when the page opens, as well as whenever the category changes.
     category.addEventListener("change", updateCategoryFields);
